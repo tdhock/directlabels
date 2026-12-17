@@ -32,28 +32,27 @@ test_that("isotonic dp weights result increasing verbose", {
   data_vec <- c(4,1,7)
   weights_vec <- c(1,2,1)
   computed <- directlabels::isoreg_dp_weights(data_vec, weights_vec, verbose_file=tempfile())
-  computed$verbose[
-  , end := cumsum(size), by=data
+  computed$verbose[, let(
+    end = cumsum(size),
+    min=c(-Inf, mean[-.N])
+  ), by=data
   ][
   , start := end-size+1L, by=data
   ]
-  cum.list <- list(
-    quadratic=weights_vec,
-    linear=-2*weights_vec*data_vec,
-    constant=weights_vec*data_vec^2)
-  for(col.name in names(cum.list)){
-    cum <- c(0, cumsum(cum.list[[col.name]]))
-    computed$verbose[, (col.name) := cum[end+1L] ]
-  }
-  grid.vec <- seq(min(data_vec)-1, max(data_vec)+1, length.out=101)
-  computed$loss <- computed$verbose[, data.table(
-    mean=grid.vec,
-    loss=quadratic*grid.vec^2+linear*grid.vec+constant
-  ), by=.(data, cluster, start, end)]
+  computed$loss <- computed$verbose[, {
+    grid.vec <- seq(
+      if(min == -Inf)min(data_vec)-1 else min,
+      if(mean == Inf)max(data_vec)+1 else mean,
+      length.out=101)
+    data.table(
+      mean=grid.vec,
+      loss=quadratic*grid.vec^2+linear*grid.vec+constant)
+  }, by=.(data, piece, start, end)]
 
+  library(ggplot2)
   ggplot()+
     geom_line(aes(
-      mean, loss, color=paste(start, end)),
+      mean, loss, color=piece),
       data=computed$loss)+
     facet_wrap("data")
   

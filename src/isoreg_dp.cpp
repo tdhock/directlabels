@@ -40,6 +40,7 @@ int isoreg_dp_weights
  //outputs below
  int *size_ptr, double *mean_ptr){
   int last_cluster = -1;
+  double cum_w = 0, cum_wx = 0, cum_wxx = 0;
   bool verbose = strcmp(verbose_file_name, "") != 0;
   std::ofstream verbose_file; // ofstream supports output only.
   if(verbose){
@@ -47,7 +48,7 @@ int isoreg_dp_weights
     if(!verbose_file.is_open()){
       return ERROR_UNABLE_TO_OPEN_VERBOSE_FILE;
     }
-    verbose_file << "data" << "\t" << "cluster" << "\t" << "size" << "\t" << "mean" << "\t" << "weight" << "\n";
+    verbose_file << "data" << "\t" << "piece" << "\t" << "size" << "\t" << "mean" << "\t" << "weight" << "\t" << "quadratic" << "\t" << "linear" << "\t" << "constant" << "\n";
   }
   for(int i=0; i < N_data; i++){
     size_t samples=1;
@@ -56,6 +57,9 @@ int isoreg_dp_weights
     double denominator=w[i];
     if(!(isfinite(mean) && isfinite(denominator)))return ERROR_DATA_MUST_BE_FINITE;
     if(denominator <= 0)return ERROR_WEIGHT_MUST_BE_POSITIVE;
+    cum_w += denominator;
+    cum_wx += numerator;
+    cum_wxx += numerator*mean;
     while(last_cluster >= 0 && mean <= mean_ptr[last_cluster]){
       samples += size_ptr[last_cluster];
       numerator += weight_ptr[last_cluster] * mean_ptr[last_cluster];
@@ -68,9 +72,16 @@ int isoreg_dp_weights
     mean_ptr[last_cluster] = mean;
     weight_ptr[last_cluster] = denominator;
     if(verbose){
+      double quadratic = cum_w;
+      double linear = -2*cum_wx;
+      double constant = cum_wxx;
       for(int cluster=0; cluster<=last_cluster; cluster++){
-	verbose_file << i << "\t" << cluster << "\t" << size_ptr[cluster] << "\t" << mean_ptr[cluster] << "\t" << weight_ptr[cluster] << "\n";
+	verbose_file << i << "\t" << cluster << "\t" << size_ptr[cluster] << "\t" << mean_ptr[cluster] << "\t" << weight_ptr[cluster] << "\t" << quadratic << "\t" << linear << "\t" << constant << "\n";
+	constant -= weight_ptr[cluster]*mean_ptr[cluster]*mean_ptr[cluster];
+	quadratic -= weight_ptr[cluster];
+	linear += 2*weight_ptr[cluster]*mean_ptr[cluster];
       }
+      verbose_file << i << "\t" << last_cluster+1 << "\t" << 0 << "\t" << "Inf" << "\t" << 0 << "\t" << 0 << "\t" << 0 << "\t" << constant << "\n";
     }
   }
   for(int i=last_cluster+1; i<N_data; i++){
