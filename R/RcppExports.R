@@ -5,3 +5,7 @@ isoreg_dp_interface <- function(data_vec) {
     .Call(`_directlabels_isoreg_dp_interface`, data_vec)
 }
 
+isoreg_dp_weights_interface <- function(data_vec, weights_vec, verbose_file_str) {
+    .Call(`_directlabels_isoreg_dp_weights_interface`, data_vec, weights_vec, verbose_file_str)
+}
+

@@ -1,5 +1,7 @@
 #include "isoreg_dp.h"
 #include <math.h>//isfinite
+#include <fstream>
+#include <string.h>
 
 int isoreg_dp
 (const int N_data,
@@ -28,5 +30,52 @@ int isoreg_dp
     mean_ptr[i]=INFINITY;
   }
   return 0;
+}    
+
+int isoreg_dp_weights
+(const char *verbose_file_name, const int N_data,
+ const double *x, const double *w,
+ // inputs above
+ double *weight_ptr, // workspace
+ //outputs below
+ int *size_ptr, double *mean_ptr){
+  int last_cluster = -1;
+  bool verbose = strcmp(verbose_file_name, "") != 0;
+  std::ofstream verbose_file; // ofstream supports output only.
+  if(verbose){
+    verbose_file.open(verbose_file_name);
+    if(!verbose_file.is_open()){
+      return ERROR_UNABLE_TO_OPEN_VERBOSE_FILE;
+    }
+    verbose_file << "data" << "\t" << "cluster" << "\t" << "size" << "\t" << "mean" << "\t" << "weight" << "\n";
+  }
+  for(int i=0; i < N_data; i++){
+    size_t samples=1;
+    double mean=x[i];
+    double numerator=x[i]*w[i];
+    double denominator=w[i];
+    if(!(isfinite(mean) && isfinite(denominator)))return ERROR_DATA_MUST_BE_FINITE;
+    if(denominator <= 0)return ERROR_WEIGHT_MUST_BE_POSITIVE;
+    while(last_cluster >= 0 && mean <= mean_ptr[last_cluster]){
+      samples += size_ptr[last_cluster];
+      numerator += weight_ptr[last_cluster] * mean_ptr[last_cluster];
+      denominator += weight_ptr[last_cluster];
+      mean = numerator/denominator;
+      last_cluster--;
+    }
+    last_cluster++;
+    size_ptr[last_cluster] = samples;
+    mean_ptr[last_cluster] = mean;
+    weight_ptr[last_cluster] = denominator;
+    if(verbose){
+      for(int cluster=0; cluster<=last_cluster; cluster++){
+	verbose_file << i << "\t" << cluster << "\t" << size_ptr[cluster] << "\t" << mean_ptr[cluster] << "\t" << weight_ptr[cluster] << "\n";
+      }
+    }
+  }
+  for(int i=last_cluster+1; i<N_data; i++){
+    size_ptr[i]=0;
+    mean_ptr[i]=INFINITY;
+  }
+  return 0;
 }
-    

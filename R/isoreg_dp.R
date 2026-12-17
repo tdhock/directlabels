@@ -1,3 +1,22 @@
+isoreg_dp_weights <- function
+### Dynamic programming for weighted isotonic regression
+##alias<< isoreg_dp_weights_interface
+(data_vec,
+### vector of numeric input data
+  weights_vec=rep(1, length(data_vec)),
+### vector of positive weights
+  verbose_file=""
+### path to file for verbose output
+){
+  rle.df <- isoreg_dp_weights_interface(data_vec, weights_vec, verbose_file)
+  out.list <- list(
+    solution=with(rle.df, rep(cluster_mean, cluster_size)),
+    rle=data.table(rle.df)[cluster_size>0])
+  if(verbose_file != "")out.list$verbose <- fread(verbose_file)
+  out.list
+### For isoreg_dp_weights, named list (solution, rle, verbose). For isoreg_dp_weights_interface, the rle data frame, which has two columns: cluster_mean and cluster_size, with Inf/0 at the end for any unused elements.
+}
+
 isoreg_dp <- function
 ### Dynamic programming for isotonic regression
 ##alias<< isoreg_dp_interface
