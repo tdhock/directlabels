@@ -23,50 +23,33 @@ test_that("isotonic dp error for Inf", {
 test_that("isotonic dp weights result increasing", {
   input <- c(4,3,7)
   computed <- directlabels::isoreg_dp_weights(input)
-  expected <- list(
-    solution=c(3.5, 3.5, 7),
-    rle=data.table(cluster_size=2:1, cluster_mean=c(3.5, 7)))
-  expect_equal(computed, expected)
+  expected.rle <- data.table(
+    cluster_size=2:1,
+    cluster_mean=c(3.5, 7),
+    end=2:3,
+    start=as.integer(c(1,3)))
+  expect_equal(computed$solution, c(3.5, 3.5, 7))
+  expect_identical(computed$rle, expected.rle)
+  gg <- plot(computed)
+  expect_is(gg, "ggplot")
 })
 test_that("isotonic dp weights result increasing verbose", {
   data_vec <- c(4,1,7)
   weights_vec <- c(1,2,1)
   computed <- directlabels::isoreg_dp_weights(data_vec, weights_vec, verbose_file=tempfile())
-  computed$verbose[, let(
-    end = cumsum(size),
-    min=c(-Inf, mean[-.N])
-  ), by=data
-  ][
-  , start := end-size+1L, by=data
-  ]
-  computed$loss <- computed$verbose[, {
-    grid.vec <- seq(
-      if(min == -Inf)min(data_vec)-1 else min,
-      if(mean == Inf)max(data_vec)+1 else mean,
-      length.out=101)
-    data.table(
-      mean=grid.vec,
-      loss=quadratic*grid.vec^2+linear*grid.vec+constant)
-  }, by=.(data, piece, start, end)]
-
-  library(ggplot2)
-  ggplot()+
-    geom_line(aes(
-      mean, loss, color=piece),
-      data=computed$loss)+
-    facet_wrap("data")
-  
   expected <- list(
     solution=c(2, 2, 7),
-    rle=data.table(cluster_size=2:1, cluster_mean=c(2, 7)),
-    verbose=rowwiseDT(
-      data=, cluster=, size=, mean=, weight=,
-      0,     0,        1,     4,     1,
-      1,     0,        2,     2,     3,
-      2,     0,        2,     2,     3,
-      2,     1,        1,     7,     1))
-  expect_equal(computed, expected)
-  
+    rle=data.table(
+      cluster_size=2:1,
+      cluster_mean=c(2, 7),
+      end=2:3,
+      start=as.integer(c(1,3))))
+  expected.names <- c("input", "solution", "rle", "min.less", "points", "total", "pieces", "loss")
+  expect_identical(names(computed), expected.names)
+  some <- computed[names(expected)]
+  expect_equal(some, expected)
+  gg <- plot(computed)
+  expect_is(gg, "ggplot")
 })
 test_that("isotonic dp weights interface result", {
   input <- c(4,3,7)

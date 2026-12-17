@@ -5,16 +5,80 @@ isoreg_dp_weights <- function
 ### vector of numeric input data
   weights_vec=rep(1, length(data_vec)),
 ### vector of positive weights
-  verbose_file=""
+  verbose_file="",
 ### path to file for verbose output
+  points_per_piece=21,
+### number of grid points on which each loss function piece is evaluated
+  expand=1
+### amount to expand grid past min/max of data
 ){
   rle.df <- isoreg_dp_weights_interface(data_vec, weights_vec, verbose_file)
   out.list <- list(
+    input=data.table(index=seq_along(data_vec), value=data_vec),
     solution=with(rle.df, rep(cluster_mean, cluster_size)),
-    rle=data.table(rle.df)[cluster_size>0])
-  if(verbose_file != "")out.list$verbose <- fread(verbose_file)
+    rle=data.table(rle.df)[cluster_size>0][
+    , end := cumsum(cluster_size)][
+    , start := end-cluster_size+1L])
+  if(verbose_file != ""){
+    out.list$min.less <- fread(verbose_file)
+    out.list$min.less[, let(
+      min = c(-Inf, mean[-.N]),
+      Piece=factor(piece)
+    ), by=data]
+    compute_loss <- function(DT)DT[
+    , loss := quadratic*mean^2+linear*mean+constant
+    ][]
+    out.list$points <- out.list$min.less[mean<Inf]
+    out.list$total <- data.table(out.list$points)[
+      c(diff(data)==1, TRUE), mean := Inf]
+    fun.levs <- c("total", "min.less")
+    out.list$pieces <- data.table(
+      fun=factor(fun.levs, fun.levs)
+    )[, out.list[[paste(fun)]], by=fun]
+    out.list$loss <- out.list$pieces[, {
+      grid.vec <- seq(
+        if(min == -Inf)min(data_vec)-expand else min,
+        if(mean == Inf)max(data_vec)+expand else mean,
+        length.out=points_per_piece)
+      compute_loss(data.table(mean=grid.vec, quadratic, linear, constant))
+    }, by=.(fun, data, Piece)]
+    compute_loss(out.list$points)
+  }
+  class(out.list) <- c("isoreg_dp_weights", class(out.list))
   out.list
 ### For isoreg_dp_weights, named list (solution, rle, verbose). For isoreg_dp_weights_interface, the rle data frame, which has two columns: cluster_mean and cluster_size, with Inf/0 at the end for any unused elements.
+}
+
+plot.isoreg_dp_weights <- function(x, ...){
+  fun <- if(is.null(x$loss))isoreg_dp_weights_plot_data else isoreg_dp_weights_plot_loss
+  fun(x)
+}
+
+isoreg_dp_weights_plot_loss <- function(x, ...){
+  if(requireNamespace("ggplot2")){
+    ggplot2::ggplot()+
+      ggplot2::geom_line(ggplot2::aes(
+        mean, loss, color=Piece),
+        data=x$loss)+
+      ggplot2::facet_grid(fun ~ data, labeller=ggplot2::label_both)+
+      ggplot2::geom_point(ggplot2::aes(
+        mean, loss),
+        data=x$points)
+  }
+}
+
+isoreg_dp_weights_plot_data <- function(x){
+  if(requireNamespace("ggplot2")){
+    ggplot2::ggplot()+
+      ggplot2::geom_segment(ggplot2::aes(
+        start-0.5, cluster_mean,
+        color=type,
+        xend=end+0.5, yend=cluster_mean),
+        data=data.table(x$rle, type="mean"))+
+      ggplot2::geom_point(ggplot2::aes(
+        index, value, color=type),
+        data=data.table(x$input, type="input"))
+  }
 }
 
 isoreg_dp <- function
