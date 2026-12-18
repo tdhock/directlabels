@@ -2,18 +2,18 @@
 ## Statistical Learning, Hastie et al.
 myridge <- function(f,data,lambda=c(exp(-seq(-15,15,l=200)),0)){
   require(MASS)
-  require(reshape2)
+  require(data.table)
   fit <- lm.ridge(f,data,lambda=lambda)
   X <- data[-which(names(data)==as.character(f[[2]]))]
   Xs <- svd(scale(X)) ## my d's should come from the scaled matrix
   dsq <- Xs$d^2
   ## make the x axis degrees of freedom
   df <- sapply(lambda,function(l)sum(dsq/(dsq+l)))
-  D <- data.frame(t(fit$coef),lambda,df) # scaled coefs
-  molt <- melt(D,id=c("lambda","df"))
+  D <- data.table(t(fit$coef),lambda,df) # scaled coefs
+  D.long <- melt(D,id=c("lambda","df"))
   ## add in the points for df=0
-  limpts <- transform(subset(molt,lambda==0),lambda=Inf,df=0,value=0)
-  rbind(limpts,molt)
+  limpts <- D.long[lambda==0][, let(lambda=Inf,df=0,value=0)][]
+  rbind(limpts,D.long)
 }
 data(prostate)
 pros <- subset(prostate,train==TRUE,select=-train)
