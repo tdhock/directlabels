@@ -28,7 +28,7 @@ test_that("isotonic dp weights result increasing", {
     cluster_mean=c(3.5, 7),
     end=2:3,
     start=as.integer(c(1,3)))
-  expect_equal(computed$solution, c(3.5, 3.5, 7))
+  expect_equal(computed$solution$mean, c(3.5, 3.5, 7))
   expect_identical(computed$rle, expected.rle)
   gg <- plot(computed)
   expect_is(gg, "ggplot")
@@ -37,17 +37,15 @@ test_that("isotonic dp weights result increasing verbose", {
   data_vec <- c(4,1,7)
   weights_vec <- c(1,2,1)
   computed <- directlabels::isoreg_dp_weights(data_vec, weights_vec, verbose_file=tempfile())
-  expected <- list(
-    solution=c(2, 2, 7),
-    rle=data.table(
-      cluster_size=2:1,
-      cluster_mean=c(2, 7),
-      end=2:3,
-      start=as.integer(c(1,3))))
-  expected.names <- c("input", "solution", "rle", "min.less", "points", "total", "pieces", "loss")
+  expected.names <- c("solution", "rle", "clusters", "min.less", "total", "pieces", "points", "loss")
   expect_identical(names(computed), expected.names)
-  some <- computed[names(expected)]
-  expect_equal(some, expected)
+  expected.rle <- data.table(
+    cluster_size=2:1,
+    cluster_mean=c(2, 7),
+    end=2:3,
+    start=as.integer(c(1,3)))
+  expect_equal(computed$rle, expected.rle)
+  expect_equal(computed$solution$mean, c(2, 2, 7))
   gg <- plot(computed)
   expect_is(gg, "ggplot")
 })

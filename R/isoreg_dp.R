@@ -14,35 +14,45 @@ isoreg_dp_weights <- function
 ){
   rle.df <- isoreg_dp_weights_interface(data_vec, weights_vec, verbose_file)
   out.list <- list(
-    input=data.table(index=seq_along(data_vec), value=data_vec),
-    solution=with(rle.df, rep(cluster_mean, cluster_size)),
+    solution=data.table(
+      index=seq_along(data_vec),
+      value=data_vec,
+      weight=weights_vec,
+      mean=with(rle.df, rep(cluster_mean, cluster_size))),
     rle=data.table(rle.df)[cluster_size>0][
     , end := cumsum(cluster_size)][
     , start := end-cluster_size+1L])
   if(verbose_file != ""){
-    out.list$min.less <- fread(verbose_file)
-    out.list$min.less[, let(
-      min = c(-Inf, mean[-.N]),
-      Piece=factor(piece)
+    out.list$clusters <- fread(verbose_file)
+    cum.wxx <- cumsum(weights_vec*data_vec*data_vec)
+    zcum <- function(x)c(0,cumsum(x))
+    rzcum <- function(x)rev(zcum(rev(x)))
+    out.list$min.less <- out.list$clusters[, .(
+      Piece=factor(seq(1, .N+1)),
+      min=c(-Inf, mean),
+      max=c(mean, Inf),
+      quadratic=rzcum(weight),
+      linear=rzcum(-2*weight*mean),
+      constant=cum.wxx[data]-zcum(weight*mean*mean)
     ), by=data]
     compute_loss <- function(DT)DT[
     , loss := quadratic*mean^2+linear*mean+constant
     ][]
-    out.list$points <- out.list$min.less[mean<Inf]
-    out.list$total <- data.table(out.list$points)[
-      c(diff(data)==1, TRUE), mean := Inf]
+    out.list$total <- out.list$min.less[max<Inf][
+      c(diff(data)==1, TRUE), max := Inf]
     fun.levs <- c("total", "min.less")
     out.list$pieces <- data.table(
       fun=factor(fun.levs, fun.levs)
     )[, out.list[[paste(fun)]], by=fun]
+    out.list$points <- out.list$pieces[max<Inf]
     out.list$loss <- out.list$pieces[, {
       grid.vec <- seq(
         if(min == -Inf)min(data_vec)-expand else min,
-        if(mean == Inf)max(data_vec)+expand else mean,
+        if(max == Inf)max(data_vec)+expand else max,
         length.out=points_per_piece)
       compute_loss(data.table(mean=grid.vec, quadratic, linear, constant))
     }, by=.(fun, data, Piece)]
-    compute_loss(out.list$points)
+    compute_loss(out.list$points[, mean := max])
   }
   class(out.list) <- c("isoreg_dp_weights", class(out.list))
   out.list
