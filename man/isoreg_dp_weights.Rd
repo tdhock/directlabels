@@ -26,7 +26,7 @@
 
 \examples{
 
-data.vec <- c(-1, 2, 4, 3, 5)
+data.vec <- c(-1, 2, 4, -3, 5)
 only.model <- directlabels::isoreg_dp_weights(data.vec)
 plot(only.model)
 

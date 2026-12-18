@@ -12,7 +12,7 @@ isoreg_dp_weights <- structure(function
   expand=1
 ### amount to expand grid past min/max of data
 ){
-  cluster_mean <- cluster_size <- end <- start <- . <- weight <- loss <- quadratic <- linear <- constant <- fun <- Piece <- NULL
+  cluster_mean <- cluster_size <- end <- start <- . <- weight <- loss <- quadratic <- linear <- constant <- fun <- Piece <- size <- Prev <- norm.loss <- NULL
   ## Above to avoid CRAN NOTE.
   rle.df <- isoreg_dp_weights_interface(data_vec, weights_vec, verbose_file)
   out.list <- list(
@@ -98,7 +98,7 @@ isoreg_dp_weights_plot_loss <- function
 (x
 ### object of class isoreg_dp_weights
 ){
-  loss <- Piece <- NULL
+  norm.loss <- Prev <- NULL
   ## Above to avoid CRAN NOTE.
   if(requireNamespace("ggplot2")){
     ggplot2::ggplot()+
