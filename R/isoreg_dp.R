@@ -29,20 +29,22 @@ isoreg_dp_weights <- structure(function
     cum.wxx <- cumsum(weights_vec*data_vec*data_vec)
     zcum <- function(x)c(0,cumsum(x))
     rzcum <- function(x)rev(zcum(rev(x)))
-    out.list$min.less <- out.list$clusters[, .(
-      Piece=factor(seq(1, .N+1)),
-      min=c(-Inf, mean),
-      max=c(mean, Inf),
-      quadratic=rzcum(weight),
-      linear=rzcum(-2*weight*mean),
-      constant=cum.wxx[data]-zcum(weight*mean^2)
-    ), by=data]
+    out.list$min.less <- out.list$clusters[, {
+      data.table(
+        Piece=factor(seq(1, .N+1)),
+        Prev=factor(cumsum(c(0,size))),
+        min=c(-Inf, mean),
+        max=c(mean, Inf),
+        quadratic=rzcum(weight),
+        linear=rzcum(-2*weight*mean),
+        constant=cum.wxx[data]-zcum(weight*mean^2))
+    }, by=data]
     compute_loss <- function(DT)DT[
     , loss := quadratic*mean^2+linear*mean+constant
     ][]
     out.list$total <- rbind(
       data.table(
-        data=1L, Piece=factor(1),
+        data=1L, Piece=factor(1), Prev=factor(0L),
         min=-Inf, max=Inf,
         quadratic=0, linear=0, constant=0),
       out.list$min.less[data<max(data)][, data := data+1L])[, let(
@@ -54,14 +56,17 @@ isoreg_dp_weights <- structure(function
     out.list$pieces <- data.table(
       fun=factor(fun.levs, fun.levs)
     )[, out.list[[paste(fun)]], by=fun]
-    out.list$points <- compute_loss(out.list$pieces[max<Inf][, mean := max])
     out.list$loss <- out.list$pieces[, {
       grid.vec <- seq(
         if(min == -Inf)min(data_vec)-expand else min,
         if(max == Inf)max(data_vec)+expand else max,
         length.out=points_per_piece)
       compute_loss(data.table(mean=grid.vec, quadratic, linear, constant))
-    }, by=.(fun, data, Piece)]
+    }, by=.(fun, data, Piece, Prev)][
+    , norm.loss := (loss-min(loss))/(max(loss)-min(loss))
+    , by=data][]
+    out.list$points <- out.list$loss[, .SD[1], by=.(fun, data, Piece)][mean>min(mean)]
+    out.list$labels <- out.list$loss[, .SD[.N/2], by=.(fun, data, Piece)]
   }
   class(out.list) <- c("isoreg_dp_weights", class(out.list))
   out.list
@@ -98,12 +103,17 @@ isoreg_dp_weights_plot_loss <- function
   if(requireNamespace("ggplot2")){
     ggplot2::ggplot()+
       ggplot2::geom_line(ggplot2::aes(
-        mean, loss, color=Piece),
+        mean, norm.loss, color=Prev),
         data=x$loss)+
       ggplot2::facet_grid(fun ~ data, labeller=ggplot2::label_both)+
+      ggplot2::scale_y_continuous(limits=c(-0.1, 1))+
       ggplot2::geom_point(ggplot2::aes(
-        mean, loss),
-        data=x$points)
+        mean, norm.loss),
+        data=x$points)+
+      geom_dl(ggplot2::aes(
+        mean, 0, label=Prev, color=Prev),
+        method="bottom.polygons",
+        data=x$labels)
   }
 }
 
@@ -116,6 +126,8 @@ isoreg_dp_weights_plot_data <- function
   ## Above to avoid CRAN NOTE.
   if(requireNamespace("ggplot2")){
     ggplot2::ggplot()+
+      ggplot2::scale_x_continuous("data index")+
+      ggplot2::scale_y_continuous("input data and means")+
       ggplot2::geom_segment(ggplot2::aes(
         start-0.5, cluster_mean,
         color=type,
