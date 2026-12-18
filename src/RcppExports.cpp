@@ -21,9 +21,23 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// isoreg_dp_weights_interface
+Rcpp::DataFrame isoreg_dp_weights_interface(const Rcpp::NumericVector data_vec, const Rcpp::NumericVector weights_vec, const std::string verbose_file_str);
+RcppExport SEXP _directlabels_isoreg_dp_weights_interface(SEXP data_vecSEXP, SEXP weights_vecSEXP, SEXP verbose_file_strSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector >::type data_vec(data_vecSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector >::type weights_vec(weights_vecSEXP);
+    Rcpp::traits::input_parameter< const std::string >::type verbose_file_str(verbose_file_strSEXP);
+    rcpp_result_gen = Rcpp::wrap(isoreg_dp_weights_interface(data_vec, weights_vec, verbose_file_str));
+    return rcpp_result_gen;
+END_RCPP
+}
 
 static const R_CallMethodDef CallEntries[] = {
     {"_directlabels_isoreg_dp_interface", (DL_FUNC) &_directlabels_isoreg_dp_interface, 1},
+    {"_directlabels_isoreg_dp_weights_interface", (DL_FUNC) &_directlabels_isoreg_dp_weights_interface, 3},
     {NULL, NULL, 0}
 };
 

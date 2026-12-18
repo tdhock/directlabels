@@ -1,4 +1,4 @@
-library(reshape2)
-iris2 <- melt(iris,id="Species")
+library(data.table)
+iris.long <- melt(data.table(iris),id="Species")
 library(lattice)
-densityplot(~value|variable,iris2,groups=Species,scales="free")
+densityplot(~value|variable,iris.long,groups=Species,scales="free")

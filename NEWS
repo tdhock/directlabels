@@ -1,3 +1,7 @@
+Changes in version 2026.12.18
+
+- isoreg_dp_weights() added, with plot methods, for visualizing data and loss functions.
+
 Changes in version 2026.8.28
 
 - Document colour for polygon.method().

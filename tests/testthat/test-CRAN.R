@@ -1,4 +1,6 @@
 library(testthat)
+library(data.table)
+
 test_that("isotonic dp result increasing", {
   input <- c(4,3,7)
   out <- directlabels::isoreg_dp(input)
@@ -17,6 +19,54 @@ test_that("isotonic dp error for Inf", {
   expect_error({
     directlabels::isoreg_dp(input)
   }, "data must be finite")
+})
+test_that("isotonic dp weights result increasing", {
+  input <- c(4,3,7)
+  computed <- directlabels::isoreg_dp_weights(input)
+  expected.rle <- data.table(
+    cluster_size=2:1,
+    cluster_mean=c(3.5, 7),
+    end=2:3,
+    start=as.integer(c(1,3)))
+  expect_equal(computed$solution$mean, c(3.5, 3.5, 7))
+  expect_identical(computed$rle, expected.rle)
+  gg <- plot(computed)
+  expect_is(gg, "ggplot")
+})
+test_that("isotonic dp weights result increasing verbose", {
+  data_vec <- c(4,1,7)
+  weights_vec <- c(1,2,1)
+  computed <- directlabels::isoreg_dp_weights(data_vec, weights_vec, verbose_file=tempfile())
+  expected.names <- c("solution", "rle", "clusters", "min.less", "total", "pieces", "loss", "points", "labels")
+  expect_identical(names(computed), expected.names)
+  expected.rle <- data.table(
+    cluster_size=2:1,
+    cluster_mean=c(2, 7),
+    end=2:3,
+    start=as.integer(c(1,3)))
+  expect_equal(computed$rle, expected.rle)
+  expect_equal(computed$solution$mean, c(2, 2, 7))
+  gg <- plot(computed)
+  expect_is(gg, "ggplot")
+})
+test_that("isotonic dp weights interface result", {
+  input <- c(4,3,7)
+  computed <- directlabels::isoreg_dp_weights_interface(input, c(1,1,1), "")
+  expected <- data.frame(
+    cluster_size=2:0,
+    cluster_mean=c(3.5, 7, Inf))
+  expect_equal(computed, expected)
+})
+test_that("isotonic dp weights error for Inf", {
+  input <- c(4,Inf,7)
+  expect_error({
+    directlabels::isoreg_dp_weights(input)
+  }, "data must be finite")
+})
+test_that("isotonic dp weights error for negative weight", {
+  expect_error({
+    directlabels::isoreg_dp_weights(c(4,3,7), c(1,-1,1))
+  }, "weight must be positive")
 })
 test_that("aligned labels no diff", {
   input <- c(1,3,7)
