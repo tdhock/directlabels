@@ -76,7 +76,7 @@ isoreg_dp_weights_plot_loss <- function
 (x
 ### object of class isoreg_dp_weights
 ){
-  start <- end <- type <- index <- value <- loss <- Piece <- cluster_mean <- NULL
+  loss <- Piece <- NULL
   ## Above to avoid CRAN NOTE.
   if(requireNamespace("ggplot2")){
     ggplot2::ggplot()+
@@ -95,7 +95,7 @@ isoreg_dp_weights_plot_data <- function
 (x
 ### object of class isoreg_dp_weights
 ){
-  loss <- Piece <- NULL
+  start <- end <- type <- index <- value <- loss <- Piece <- cluster_mean <- NULL
   ## Above to avoid CRAN NOTE.
   if(requireNamespace("ggplot2")){
     ggplot2::ggplot()+
