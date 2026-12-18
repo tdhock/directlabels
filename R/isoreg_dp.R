@@ -12,6 +12,8 @@ isoreg_dp_weights <- function
   expand=1
 ### amount to expand grid past min/max of data
 ){
+  cluster_mean <- cluster_size <- end <- start <- . <- weight <- loss <- quadratic <- linear <- constant <- fun <- Piece <- type <- index <- value <- NULL
+  ## Above to avoid CRAN NOTE.
   rle.df <- isoreg_dp_weights_interface(data_vec, weights_vec, verbose_file)
   out.list <- list(
     solution=data.table(
@@ -44,7 +46,7 @@ isoreg_dp_weights <- function
     out.list$pieces <- data.table(
       fun=factor(fun.levs, fun.levs)
     )[, out.list[[paste(fun)]], by=fun]
-    out.list$points <- out.list$pieces[max<Inf]
+    out.list$points <- compute_loss(out.list$pieces[max<Inf][, mean := max])
     out.list$loss <- out.list$pieces[, {
       grid.vec <- seq(
         if(min == -Inf)min(data_vec)-expand else min,
@@ -52,19 +54,28 @@ isoreg_dp_weights <- function
         length.out=points_per_piece)
       compute_loss(data.table(mean=grid.vec, quadratic, linear, constant))
     }, by=.(fun, data, Piece)]
-    compute_loss(out.list$points[, mean := max])
   }
   class(out.list) <- c("isoreg_dp_weights", class(out.list))
   out.list
 ### For isoreg_dp_weights, named list (solution, rle, verbose). For isoreg_dp_weights_interface, the rle data frame, which has two columns: cluster_mean and cluster_size, with Inf/0 at the end for any unused elements.
 }
 
-plot.isoreg_dp_weights <- function(x, ...){
+plot.isoreg_dp_weights <- function
+### plot loss or data
+(x,
+### object of class isoreg_dp_weights
+  ...
+### ignored
+){
   fun <- if(is.null(x$loss))isoreg_dp_weights_plot_data else isoreg_dp_weights_plot_loss
   fun(x)
 }
 
-isoreg_dp_weights_plot_loss <- function(x, ...){
+isoreg_dp_weights_plot_loss <- function
+### plot loss functions
+(x
+### object of class isoreg_dp_weights
+){
   if(requireNamespace("ggplot2")){
     ggplot2::ggplot()+
       ggplot2::geom_line(ggplot2::aes(
@@ -77,7 +88,11 @@ isoreg_dp_weights_plot_loss <- function(x, ...){
   }
 }
 
-isoreg_dp_weights_plot_data <- function(x){
+isoreg_dp_weights_plot_data <- function
+### plot data and means
+(x
+### object of class isoreg_dp_weights
+){
   if(requireNamespace("ggplot2")){
     ggplot2::ggplot()+
       ggplot2::geom_segment(ggplot2::aes(

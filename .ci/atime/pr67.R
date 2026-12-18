@@ -27,5 +27,10 @@ case.list <- list(worst=0.5, best=1)
         nrow.clusters=if(is.null(lout$clusters))0L else nrow(lout$clusters))
     })))
 plot(ares)
+ares.show <- ares
+library(ggplot2)
+library(data.table)
+ares.show$measurements <- data.table(ares$measurements)[, expr.name := case]
+plot(ares.show)+facet_grid(unit ~ verbose)
 aref <- atime::references_best(ares)
 plot(aref)

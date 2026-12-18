@@ -1,3 +1,4 @@
+^\.ci
 .dir-locals.el
 docs
 site
