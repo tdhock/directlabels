@@ -1,4 +1,4 @@
-isoreg_dp_weights <- function
+isoreg_dp_weights <- structure(function
 ### Dynamic programming for weighted isotonic regression
 ##alias<< isoreg_dp_weights_interface
 (data_vec,
@@ -58,7 +58,16 @@ isoreg_dp_weights <- function
   class(out.list) <- c("isoreg_dp_weights", class(out.list))
   out.list
 ### For isoreg_dp_weights, named list (solution, rle, verbose). For isoreg_dp_weights_interface, the rle data frame, which has two columns: cluster_mean and cluster_size, with Inf/0 at the end for any unused elements.
-}
+}, ex=function(){
+
+  data.vec <- c(-1, 2, 4, 3, 5)
+  only.model <- directlabels::isoreg_dp_weights(data.vec)
+  plot(only.model)
+
+  with.funs <- directlabels::isoreg_dp_weights(data.vec, verbose_file = tempfile())
+  plot(with.funs)
+
+})
 
 plot.isoreg_dp_weights <- function
 ### plot loss or data
