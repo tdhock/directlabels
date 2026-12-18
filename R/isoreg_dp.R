@@ -87,7 +87,7 @@ isoreg_dp_weights_plot_data <- function(x){
         data=data.table(x$rle, type="mean"))+
       ggplot2::geom_point(ggplot2::aes(
         index, value, color=type),
-        data=data.table(x$input, type="input"))
+        data=data.table(x$solution, type="input"))
   }
 }
 
