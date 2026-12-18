@@ -35,13 +35,21 @@ isoreg_dp_weights <- structure(function
       max=c(mean, Inf),
       quadratic=rzcum(weight),
       linear=rzcum(-2*weight*mean),
-      constant=cum.wxx[data]-zcum(weight*mean*mean)
+      constant=cum.wxx[data]-zcum(weight*mean^2)
     ), by=data]
     compute_loss <- function(DT)DT[
     , loss := quadratic*mean^2+linear*mean+constant
     ][]
-    out.list$total <- out.list$min.less[max<Inf][
-      c(diff(data)==1, TRUE), max := Inf]
+    out.list$total <- rbind(
+      data.table(
+        data=1L, Piece=factor(1),
+        min=-Inf, max=Inf,
+        quadratic=0, linear=0, constant=0),
+      out.list$min.less[data<max(data)][, data := data+1L])[, let(
+        quadratic=quadratic+weights_vec[data],
+        linear=linear-2*weights_vec[data]*data_vec[data],
+        constant=constant+weights_vec[data]*data_vec[data]^2
+      )][]
     fun.levs <- c("total", "min.less")
     out.list$pieces <- data.table(
       fun=factor(fun.levs, fun.levs)
@@ -60,7 +68,7 @@ isoreg_dp_weights <- structure(function
 ### For isoreg_dp_weights, named list (solution, rle, verbose). For isoreg_dp_weights_interface, the rle data frame, which has two columns: cluster_mean and cluster_size, with Inf/0 at the end for any unused elements.
 }, ex=function(){
 
-  data.vec <- c(-1, 2, 4, 3, 5)
+  data.vec <- c(-1, 2, 4, -3, 5)
   only.model <- directlabels::isoreg_dp_weights(data.vec)
   plot(only.model)
 
