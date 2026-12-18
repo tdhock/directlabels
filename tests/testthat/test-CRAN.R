@@ -63,6 +63,11 @@ test_that("isotonic dp weights error for Inf", {
     directlabels::isoreg_dp_weights(input)
   }, "data must be finite")
 })
+test_that("isotonic dp weights error for negative weight", {
+  expect_error({
+    directlabels::isoreg_dp_weights(c(4,3,7), c(1,-1,1))
+  }, "weight must be positive")
+})
 test_that("aligned labels no diff", {
   input <- c(1,3,7)
   out <- directlabels::aligned_labels_dp(input, c(1,1,1), -100, 100)
